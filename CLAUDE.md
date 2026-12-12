@@ -38,7 +38,8 @@
 
 - 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定
 - 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
-- 次：Supabase と Google ログインの設定
+- 進行中：Google ログイン（実装済み。Google / Supabase / Vercel の設定と実機確認が残っている）
+- 次：DB 設計、アルバム作成、招待リンク
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 
@@ -93,6 +94,19 @@
 - `src/components/`：画面の部品。`ui/` は shadcn/ui の生成物
 - `src/domain/`：業務ルール。React・Next.js・Supabase に依存させない
 - `src/lib/`：外部サービスとの接続や補助関数
+
+## 認証の実装
+
+- サーバーでの本人確認は `getCurrentUser()`（`src/lib/currentUser.ts`）を使う。Cookie の内容を検証しない `getSession()` は使わない
+- ログイン情報を使う画面を増やしたら、`src/proxy.ts` の `matcher` に追加する
+- ログイン後の移動先は、必ず `safeRedirectPath()` を通す
+- Cookie を読む部品は `<Suspense>` の内側に置く（Cache Components の制約）
+
+## 変更の流れ
+
+1. 機能ごとにブランチを作り、`npm run check` を通す
+2. PR を作り、自動チェックの成功を確認する
+3. `main` に入れると、本番に自動で公開される
 
 ## 実装規約
 

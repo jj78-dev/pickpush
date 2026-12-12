@@ -8,7 +8,7 @@
 
 ## 技術スタック
 
-Next.js / TypeScript / Tailwind CSS / shadcn/ui / Supabase（導入予定）/ Vercel / Biome / Vitest / GitHub Actions
+Next.js / TypeScript / Tailwind CSS / shadcn/ui / Supabase/ Vercel / Biome / Vitest / GitHub Actions
 
 選定理由は[要件定義書のセクション5](docs/00_requirements_v0.2.md#5-技術スタック)にまとめています。
 
@@ -18,6 +18,7 @@ Node.js 24 が必要です。
 
 ```bash
 npm install
+cp .env.example .env.local  # Supabase の値を記入する
 npm run dev
 ```
 
