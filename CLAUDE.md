@@ -36,8 +36,9 @@
 
 **1週目（12/13〜12/19）：環境構築と初回デプロイ**
 
-- 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定（ローカルで `npm run check` 成功）
-- 次：GitHub へ登録 → Vercel で公開 → Supabase と Google ログインの設定
+- 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定
+- 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
+- 次：Supabase と Google ログインの設定
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 
