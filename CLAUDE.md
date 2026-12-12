@@ -100,6 +100,7 @@
 - サーバーでの本人確認は `getCurrentUser()`（`src/lib/currentUser.ts`）を使う。Cookie の内容を検証しない `getSession()` は使わない
 - ログイン情報を使う画面を増やしたら、`src/proxy.ts` の `matcher` に追加する
 - ログイン後の移動先は、必ず `safeRedirectPath()` を通す
+- サーバーの Supabase クライアントは、必ず `src/lib/supabase/server.ts` の `createClient()` で作る。事前描画中の時刻読み取りによるエラーを `io()` で防いでいる
 - Cookie を読む部品は `<Suspense>` の内側に置く（Cache Components の制約）
 
 ## 変更の流れ
