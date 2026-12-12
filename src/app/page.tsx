@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+
 const steps = [
   { title: "選ぶ", description: "手元の写真から、残したい1枚を推薦します" },
   { title: "賛成する", description: "みんなで見て、いいと思ったら賛成します" },
@@ -32,7 +35,12 @@ export default function Home() {
         ))}
       </ol>
 
-      <p className="text-sm text-muted-foreground">現在開発中です</p>
+      <Link
+        href="/login"
+        className={buttonVariants({ className: "h-12 w-full text-base" })}
+      >
+        はじめる
+      </Link>
     </main>
   );
 }
