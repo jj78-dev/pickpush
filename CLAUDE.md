@@ -38,8 +38,9 @@
 
 - 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定
 - 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
-- 進行中：Google ログイン（実装済み。Google / Supabase / Vercel の設定と実機確認が残っている）
-- 次：DB 設計、アルバム作成、招待リンク
+- 済：Google ログイン。PC の Chrome と、Android の LINE から開いた場合の両方で成功
+- 進行中：アルバム作成と招待リンク（DB 設計とテストまで完了）
+- 未確認：iPhone の LINE からのログイン
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 
@@ -57,13 +58,14 @@
 **既知の注意点**
 - Supabase Free は、7日間の利用が少ないと停止することがある
 - Supabase Free の写真保存は 1GB。ブラウザ側で縮小してからアップロードする
-- Google ログインはアプリ内ブラウザでは拒否される。LINE で送るリンクは外部ブラウザで開かせる（`openExternalBrowser=1`、実機で要検証）
+- Google ログインはアプリ内ブラウザでは拒否される。LINE で送るリンクは外部ブラウザで開かせる（`openExternalBrowser=1`。Android で確認済み、iPhone は未確認）
 
 ## ドキュメント
 
 | ファイル | 位置づけ |
 |---|---|
 | `docs/00_requirements_v0.2.md` | 要件定義書。機能仕様、MVP、計画、未決定事項。迷ったらここを見る |
+| `docs/01_database.md` | DB の全体像と設計判断の理由。正しい定義は `supabase/migrations/` |
 | `docs/archive/` | 旧版の保管場所。作業の根拠にしない |
 
 仕様は要件定義書、作業の進め方はこのファイルを優先する。
@@ -94,6 +96,8 @@
 - `src/components/`：画面の部品。`ui/` は shadcn/ui の生成物
 - `src/domain/`：業務ルール。React・Next.js・Supabase に依存させない
 - `src/lib/`：外部サービスとの接続や補助関数
+- `supabase/migrations/`：DB の定義変更（SQL）。適用済みのファイルは書き換えず、新しいファイルを追加する
+- `supabase/tests/`：権限と DB 側の規則のテスト。PGlite で動き、Docker は不要
 
 ## 認証の実装
 
@@ -102,6 +106,13 @@
 - ログイン後の移動先は、必ず `safeRedirectPath()` を通す
 - サーバーの Supabase クライアントは、必ず `src/lib/supabase/server.ts` の `createClient()` で作る。事前描画中の時刻読み取りによるエラーを `io()` で防いでいる
 - Cookie を読む部品は `<Suspense>` の内側に置く（Cache Components の制約）
+
+## DB の実装
+
+- 読み取りは RLS、書き込みは `security definer` の関数だけで許可する。テーブルへの直接の書き込み権限は付けない
+- 関数には `set search_path = ''` を付け、`public` と `anon` から実行権限を外す
+- テーブルや関数を増やしたら、権限のテストも追加する
+- 本番の DB に適用する前に、内容を開発者に確認してもらう
 
 ## 変更の流れ
 
