@@ -44,7 +44,13 @@ async function acceptInvite(userId: string, token: string) {
   return row.id;
 }
 
-const tables = ["profiles", "albums", "album_members", "album_invites"];
+const tables = [
+  "profiles",
+  "albums",
+  "album_members",
+  "album_invites",
+  "photos",
+];
 
 describe("プロフィール", () => {
   it("登録時に Google の名前で作られる", async () => {
@@ -237,6 +243,9 @@ describe("権限", () => {
     "revoke_album_invite(gen_random_uuid())",
     "get_album_invite(gen_random_uuid())",
     "accept_album_invite(gen_random_uuid())",
+    "create_photo(gen_random_uuid(), 1, 1)",
+    "complete_photo(gen_random_uuid())",
+    "delete_photo(gen_random_uuid())",
   ])("未ログインでは %s を実行できない", async (call) => {
     await expect(db.asAnonymous(`select ${call}`)).rejects.toThrow(
       /permission denied/,
