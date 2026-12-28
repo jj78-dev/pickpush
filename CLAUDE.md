@@ -40,18 +40,9 @@
 
 ## 現在のフェーズ
 
-**アルバムと招待リンク（〜12/31）**。予定は 2026-12-28 に見直した
+進捗、次の作業、注意点は `docs/02_tasks.md` で管理する。**作業の開始時に必ず読み、機能の PR ごとに更新する。**
 
-- 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定
-- 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
-- 済：Google ログイン。PC の Chrome と、Android・iPhone の LINE から開いた場合で成功
-- 済：アルバム、メンバー、招待リンクの DB（本番に適用済み）
-- 済：アルバムの作成・一覧・詳細画面
-- 済：招待リンクの画面
-- 済：写真の DB と保存場所（本番に適用済み）
-- 確認待ち：アップロードと手元の画面
-- 次：ピックの作成、一覧、詳細、取り下げ、共有
-- 未確認：iPhone 実機での HEIC の縮小（Android 実機の JPEG と、Mac の WebKit での HEIC は成功）
+@docs/02_tasks.md
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 
@@ -77,6 +68,7 @@
 |---|---|
 | `docs/00_requirements_v0.2.md` | 要件定義書。機能仕様、MVP、計画、未決定事項。迷ったらここを見る |
 | `docs/01_database.md` | DB の全体像と設計判断の理由。正しい定義は `supabase/migrations/` |
+| `docs/02_tasks.md` | タスク管理。DONE と TODO、確認待ち、注意点。別のチャットで作業を再開するときの起点 |
 | `docs/archive/` | 旧版の保管場所。作業の根拠にしない |
 
 仕様は要件定義書、作業の進め方はこのファイルを優先する。
