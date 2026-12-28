@@ -73,8 +73,11 @@ const reads: Record<string, string> = {
       from public.album_members where album_id = albums.id
     ) as album_members
     from public.albums order by created_at desc`,
-  "albums?select=name,album_members(user_id,profiles(display_name))&id=eq.$1&album_members.order=joined_at.asc": `
-    select name, (
+  "albums?select=name,owner_id,album_invites(token,expires_at),album_members(user_id,profiles(display_name))&id=eq.$1&album_members.order=joined_at.asc": `
+    select name, owner_id, (
+      select json_build_object('token', token, 'expires_at', expires_at)
+      from public.album_invites where album_id = albums.id
+    ) as album_invites, (
       select json_agg(json_build_object(
         'user_id', user_id, 'profiles', json_build_object('display_name', display_name)
       ) order by joined_at)
@@ -83,6 +86,9 @@ const reads: Record<string, string> = {
     ) as album_members
     from public.albums where id = $1`,
 };
+
+/** 1つの値ではなく、行の一覧を返す DB 関数。 */
+const functionsReturningRows = new Set(["get_album_invite"]);
 
 async function handle(request: IncomingMessage): Promise<[number, unknown]> {
   const url = new URL(request.url ?? "/", "http://fake");
@@ -93,6 +99,13 @@ async function handle(request: IncomingMessage): Promise<[number, unknown]> {
   if (url.pathname === "/health") return [200, {}];
   if (url.pathname === "/test/users") {
     return [200, await createSignedInUser(body.name)];
+  }
+  if (url.pathname === "/test/expire-invite") {
+    await db.admin.query(
+      "update public.album_invites set expires_at = now() where token = $1",
+      [body.token],
+    );
+    return [200, {}];
   }
   if (url.pathname === "/auth/v1/.well-known/jwks.json") {
     return [200, { keys: [{ ...publicJwk, kid: KEY_ID, alg: "ES256" }] }];
@@ -106,9 +119,12 @@ async function handle(request: IncomingMessage): Promise<[number, unknown]> {
       throw new Error("引数の名前が不正です");
     }
     const args = names.map((name, index) => `${name} => $${index + 1}`);
+    const call = `public.${rpcName}(${args.join(", ")})`;
     const [row] = await db.as<{ result: unknown }>(
       await getUserId(request),
-      `select public.${rpcName}(${args.join(", ")}) as result`,
+      functionsReturningRows.has(rpcName)
+        ? `select coalesce(json_agg(rows), '[]') as result from ${call} rows`
+        : `select ${call} as result`,
       Object.values(body),
     );
     return [200, row.result];

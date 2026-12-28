@@ -39,3 +39,8 @@ export function callFunction(
 ) {
   return post<string>(`/rest/v1/rpc/${name}`, args, user.accessToken);
 }
+
+/** 招待リンクを期限切れにする。 */
+export function expireInvite(token: string) {
+  return post("/test/expire-invite", { token });
+}
