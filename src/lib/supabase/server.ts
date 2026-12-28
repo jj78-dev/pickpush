@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 import { getSupabaseConfig } from "./config";
+import type { Database } from "./database.types";
 
 /** サーバーで使う Supabase クライアントを、リクエストごとに作る。 */
 export async function createClient() {
@@ -12,7 +13,7 @@ export async function createClient() {
   const cookieStore = await cookies();
   const { url, publishableKey } = getSupabaseConfig();
 
-  return createServerClient(url, publishableKey, {
+  return createServerClient<Database>(url, publishableKey, {
     cookies: {
       getAll: () => cookieStore.getAll(),
       setAll(cookiesToSet) {
