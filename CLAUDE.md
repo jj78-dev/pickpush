@@ -6,6 +6,12 @@
 
 **すべてのやりとりは日本語で行うこと。例外はない。**
 
+## 必ず守る手順（2026-12-28 開発者の指示）
+
+1. **勝手に実装を始めない。** 機能（PR）ごとに内容を整理し、開発者と合意してから着手する
+2. **マージの単位ごとに必ずテストを実施する。** `npm run check` と PR の自動チェックがすべて通るまでマージしない。機能を追加・変更したら、対応するテストも同じ PR に含める
+3. **自動でマージしない。** 実装後は PR を作って止まる。開発者がソースと挙動を確認し、了承した後にだけマージする。GitHub の自動マージ（auto-merge）も使わない
+
 ## プロジェクト概要
 
 **PickPush（仮称）**：写真版 cherry-pick アプリ。「みんなで作る決定版アルバム」を共同編集する。
@@ -34,13 +40,14 @@
 
 ## 現在のフェーズ
 
-**1週目（12/13〜12/19）：環境構築と初回デプロイ**
+**アルバムと招待リンク（〜12/31）**。予定は 2026-12-28 に見直した
 
 - 済：Next.js の雛形、shadcn/ui、Biome、Vitest、GitHub Actions の設定
 - 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
-- 済：Google ログイン。PC の Chrome と、Android の LINE から開いた場合の両方で成功
-- 進行中：アルバム作成と招待リンク（DB 設計とテストまで完了）
-- 未確認：iPhone の LINE からのログイン
+- 済：Google ログイン。PC の Chrome と、Android・iPhone の LINE から開いた場合で成功
+- 済：アルバム、メンバー、招待リンクの DB（本番に適用済み）
+- 確認待ち：アルバムの作成・一覧・詳細画面
+- 次：招待リンクの画面
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 
@@ -51,14 +58,14 @@
 - アプリ：Next.js（App Router）/ TypeScript strict / Tailwind CSS + shadcn/ui
 - 公開先：Vercel Hobby（個人または非商用の利用に限る。収益化の前に Pro へ移る）
 - DB・認証・写真保存：Supabase Free（Google ログイン、RLS を使用）
-- 品質：Biome / Vitest / GitHub Actions
-- 必要になったら追加：Playwright、Capacitor（スマホアプリ化）
+- 品質：Biome / Vitest / Playwright / GitHub Actions
+- 必要になったら追加：Capacitor（スマホアプリ化）
 - 依存を増やすときは、今あるもので足りない理由を先に示す
 
 **既知の注意点**
 - Supabase Free は、7日間の利用が少ないと停止することがある
 - Supabase Free の写真保存は 1GB。ブラウザ側で縮小してからアップロードする
-- Google ログインはアプリ内ブラウザでは拒否される。LINE で送るリンクは外部ブラウザで開かせる（`openExternalBrowser=1`。Android で確認済み、iPhone は未確認）
+- Google ログインはアプリ内ブラウザでは拒否される。LINE で送るリンクは外部ブラウザで開かせる（`openExternalBrowser=1`。Android・iPhone で確認済み）
 
 ## ドキュメント
 
@@ -86,7 +93,10 @@
 | コマンド | 内容 |
 |---|---|
 | `npm run dev` | 開発サーバー（http://localhost:3000） |
-| `npm run check` | 検査・型・テスト・ビルドをまとめて実行。コミット前に必ず通す |
+| `npm run check` | 検査・型・テスト・画面テスト・ビルドをまとめて実行。コミット前に必ず通す |
+| `npm run test:e2e` | 画面テストだけを実行。初回は `npx playwright install chromium webkit` が必要 |
+| `npm run db:types` | 本番 DB の定義から TypeScript の型を作り直す（読み取りのみ） |
+| `npx supabase@latest db push --remote --dry-run` | 本番 DB に適用される内容の予行。適用は開発者の確認後に `--dry-run` を外して行う |
 | `npm run format` | 整形と自動修正 |
 | `npx shadcn@latest add <部品名>` | UI 部品の追加 |
 
@@ -98,6 +108,13 @@
 - `src/lib/`：外部サービスとの接続や補助関数
 - `supabase/migrations/`：DB の定義変更（SQL）。適用済みのファイルは書き換えず、新しいファイルを追加する
 - `supabase/tests/`：権限と DB 側の規則のテスト。PGlite で動き、Docker は不要
+- `e2e/`：画面テスト（Playwright）。iPhone と Android 相当のブラウザで動かす
+
+## 画面テスト
+
+- 本番の Supabase には接続せず、代役（`e2e/fakeSupabase.ts`）を使う。DB の規則は本物のマイグレーションで動く
+- 代役は REST API の解釈を再現しない。読み取りを増やしたら、代役に対応する SQL を足し、同じ問い合わせが本番の API でも解釈されることを確認する
+- Google ログインと LINE からの動作は自動で確かめられないため、開発者が実機で確認する
 
 ## 認証の実装
 
@@ -111,14 +128,14 @@
 
 - 読み取りは RLS、書き込みは `security definer` の関数だけで許可する。テーブルへの直接の書き込み権限は付けない
 - 関数には `set search_path = ''` を付け、`public` と `anon` から実行権限を外す
-- テーブルや関数を増やしたら、権限のテストも追加する
+- テーブルや関数を増やしたら、権限のテストも追加し、本番への適用後に `npm run db:types` を実行する
 - 本番の DB に適用する前に、内容を開発者に確認してもらう
 
 ## 変更の流れ
 
 1. 機能ごとにブランチを作り、`npm run check` を通す
-2. PR を作り、自動チェックの成功を確認する
-3. `main` に入れると、本番に自動で公開される
+2. PR を作り、自動チェックの成功を確認して、開発者に確認を依頼する
+3. 開発者の了承後に `main` へマージする。本番に自動で公開される
 
 ## 実装規約
 
