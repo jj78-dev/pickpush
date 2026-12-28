@@ -85,16 +85,94 @@ const reads: Record<string, string> = {
       where album_id = albums.id
     ) as album_members
     from public.albums where id = $1`,
+  "photos?select=id,album_id,width,height,created_at,uploaded_at&owner_id=eq.$1&order=created_at.desc": `
+    select id, album_id, width, height, created_at, uploaded_at
+    from public.photos where owner_id = $1 order by created_at desc`,
 };
 
 /** 1つの値ではなく、行の一覧を返す DB 関数。 */
 const functionsReturningRows = new Set(["get_album_invite"]);
 
+/** 保存されたファイルの中身。見てよいかどうかは storage.objects の RLS で判定する。 */
+const files = new Map<string, Buffer>();
+
+async function handleStorage(
+  request: IncomingMessage,
+  path: string,
+  body: Buffer,
+): Promise<[number, unknown]> {
+  const signedName = path.match(/^sign\/photos\/(.+)$/)?.[1];
+  if (request.method === "GET" && signedName) {
+    const file = files.get(signedName);
+    return file ? [200, file] : [404, {}];
+  }
+
+  const userId = await getUserId(request);
+  if (request.method === "POST" && path === "sign/photos") {
+    const { paths } = JSON.parse(body.toString()) as { paths: string[] };
+    const visible = await db.as<{ name: string }>(
+      userId,
+      "select name from storage.objects where name = any($1)",
+      [paths],
+    );
+    return [
+      200,
+      paths.map((path) =>
+        visible.some(({ name }) => name === path)
+          ? {
+              path,
+              error: null,
+              signedURL: `/object/sign/photos/${path}?token=x`,
+            }
+          : {
+              path,
+              error: "Either the object does not exist",
+              signedURL: null,
+            },
+      ),
+    ];
+  }
+  if (request.method === "DELETE" && path === "photos") {
+    const { prefixes } = JSON.parse(body.toString());
+    const deleted = await db.as<{ name: string }>(
+      userId,
+      "delete from storage.objects where bucket_id = 'photos' and name = any($1) returning name",
+      [prefixes],
+    );
+    for (const { name } of deleted) files.delete(name);
+    return [200, deleted];
+  }
+  const name = path.match(/^photos\/(.+)$/)?.[1];
+  if (request.method === "POST" && name) {
+    const form = await new Response(new Uint8Array(body), {
+      headers: { "Content-Type": request.headers["content-type"] ?? "" },
+    }).formData();
+    const file = form.get("");
+    if (!(file instanceof Blob) || file.type !== "image/jpeg") {
+      throw new Error("JPEG だけを保存できます");
+    }
+    await db.as(
+      userId,
+      "insert into storage.objects (bucket_id, name) values ('photos', $1)",
+      [name],
+    );
+    files.set(name, Buffer.from(await file.arrayBuffer()));
+    return [200, { Id: name, Key: `photos/${name}` }];
+  }
+  throw new Error(`代役が対応していない要求です: ${request.method} ${path}`);
+}
+
 async function handle(request: IncomingMessage): Promise<[number, unknown]> {
   const url = new URL(request.url ?? "/", "http://fake");
-  let text = "";
-  for await (const chunk of request) text += chunk;
-  const body = text ? JSON.parse(text) : {};
+  const chunks: Buffer[] = [];
+  for await (const chunk of request) chunks.push(chunk);
+  const rawBody = Buffer.concat(chunks);
+
+  // ブラウザは、別のサイトへの要求の前に許可を確かめる
+  if (request.method === "OPTIONS") return [204, null];
+  const storagePath = url.pathname.match(/^\/storage\/v1\/object\/(.+)$/)?.[1];
+  if (storagePath) return handleStorage(request, storagePath, rawBody);
+  const body = rawBody.length > 0 ? JSON.parse(rawBody.toString()) : {};
 
   if (url.pathname === "/health") return [200, {}];
   if (url.pathname === "/test/users") {
@@ -104,6 +182,13 @@ async function handle(request: IncomingMessage): Promise<[number, unknown]> {
     await db.admin.query(
       "update public.album_invites set expires_at = now() where token = $1",
       [body.token],
+    );
+    return [200, {}];
+  }
+  if (url.pathname === "/test/abandon-photo") {
+    await db.admin.query(
+      "update public.photos set created_at = now() - interval '2 hours' where id = $1",
+      [body.photoId],
     );
     return [200, {}];
   }
@@ -153,6 +238,14 @@ createServer(async (request, response) => {
     status = 400;
     body = { code, message, details: null, hint: null };
   }
-  response.writeHead(status, { "Content-Type": "application/json" });
-  response.end(status === 204 ? undefined : JSON.stringify(body));
+  const isFile = Buffer.isBuffer(body);
+  response.writeHead(status, {
+    "Content-Type": isFile ? "image/jpeg" : "application/json",
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "*",
+    "Access-Control-Allow-Headers":
+      request.headers["access-control-request-headers"] ?? "*",
+  });
+  if (status === 204) response.end();
+  else response.end(isFile ? body : JSON.stringify(body));
 }).listen(FAKE_SUPABASE_PORT, "127.0.0.1");

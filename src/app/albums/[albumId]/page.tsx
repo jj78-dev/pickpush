@@ -1,9 +1,12 @@
+import { ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { BackLink } from "@/components/BackLink";
 import { getAlbum } from "@/lib/albums";
 import { getCurrentUser } from "@/lib/currentUser";
+import { getMyPhotos } from "@/lib/photos";
 import { InvitePanel } from "./InvitePanel";
 
 export const metadata: Metadata = { title: "アルバム | PickPush" };
@@ -39,8 +42,14 @@ async function Album({
   if (!user) {
     redirect(`/login?next=${encodeURIComponent(`/albums/${albumId}`)}`);
   }
-  const album = await getAlbum(albumId);
+  const [album, mine] = await Promise.all([
+    getAlbum(albumId),
+    getMyPhotos(user.id),
+  ]);
   if (!album) notFound();
+  const myPhotoCount = mine.photos.filter(
+    (photo) => photo.albumId === albumId,
+  ).length;
 
   return (
     <div className="space-y-8">
@@ -76,8 +85,24 @@ async function Album({
         )}
       </section>
 
+      <Link
+        href={`/albums/${albumId}/photos`}
+        className="flex items-center gap-3 rounded-xl border p-4 transition-colors hover:bg-muted"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">手元の写真</span>
+          <span className="block text-sm text-muted-foreground">
+            {myPhotoCount}枚・あなただけが見られます
+          </span>
+        </span>
+        <ChevronRight
+          aria-hidden
+          className="size-5 shrink-0 text-muted-foreground"
+        />
+      </Link>
+
       <section className="space-y-3">
-        <h2 className="font-semibold">写真</h2>
+        <h2 className="font-semibold">アルバムの写真</h2>
         <p className="rounded-xl border border-dashed px-4 py-12 text-center text-sm text-muted-foreground">
           写真はまだありません
         </p>

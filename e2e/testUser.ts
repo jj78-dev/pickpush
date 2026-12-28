@@ -35,7 +35,7 @@ export async function signIn(context: BrowserContext, name: string) {
 export function callFunction(
   user: TestUser,
   name: string,
-  args: Record<string, string>,
+  args: Record<string, string | number>,
 ) {
   return post<string>(`/rest/v1/rpc/${name}`, args, user.accessToken);
 }
@@ -43,4 +43,9 @@ export function callFunction(
 /** 招待リンクを期限切れにする。 */
 export function expireInvite(token: string) {
   return post("/test/expire-invite", { token });
+}
+
+/** 途中のまま残っている写真を、放置されたとみなす時間まで古くする。 */
+export function abandonPhoto(photoId: string) {
+  return post("/test/abandon-photo", { photoId });
 }
