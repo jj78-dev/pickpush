@@ -32,11 +32,14 @@ export function InvitePanel({ albumId, albumName, invite }: Props) {
     });
   }
 
-  async function sendLink(token: string) {
+  async function sendLink({
+    token,
+    expiresAtText,
+  }: NonNullable<Props["invite"]>) {
     const url = new URL(`/invite/${token}`, window.location.origin);
     // Google は LINE 内ブラウザでのログインを拒否するため、標準ブラウザで開かせる
     url.searchParams.set("openExternalBrowser", "1");
-    const text = `『${albumName}』のアルバムに招待します。リンクは7日間有効です`;
+    const text = `『${albumName}』のアルバムに招待します。リンクは${expiresAtText}まで有効です`;
 
     setMessage(null);
     try {
@@ -63,7 +66,7 @@ export function InvitePanel({ albumId, albumName, invite }: Props) {
           <Button
             className="h-12 w-full text-base"
             disabled={isPending}
-            onClick={() => sendLink(invite.token)}
+            onClick={() => sendLink(invite)}
           >
             {canShare ? "招待リンクを共有する" : "招待リンクをコピー"}
           </Button>

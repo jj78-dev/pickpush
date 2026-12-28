@@ -48,8 +48,8 @@ test("リンクを共有し、受け取った人が参加できる", async ({ pa
   await expect(page.getByText(/招待リンクは .+ まで使えます/)).toBeVisible();
   await page.getByRole("button", { name: "招待リンクを共有する" }).click();
   await expect.poll(() => sent.length).toBe(1);
-  expect(sent[0].text).toBe(
-    "『沖縄旅行』のアルバムに招待します。リンクは7日間有効です",
+  expect(sent[0].text).toMatch(
+    /^『沖縄旅行』のアルバムに招待します。リンクは\d+月\d+日 \d+:\d{2}まで有効です$/,
   );
   // LINE から標準ブラウザで開かせる
   expect(new URL(sent[0].url).searchParams.get("openExternalBrowser")).toBe(
