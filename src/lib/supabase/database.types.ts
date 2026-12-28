@@ -105,6 +105,52 @@ export type Database = {
           },
         ];
       };
+      photos: {
+        Row: {
+          album_id: string;
+          created_at: string;
+          height: number;
+          id: string;
+          owner_id: string;
+          uploaded_at: string | null;
+          width: number;
+        };
+        ComputedFields: never;
+        Insert: {
+          album_id: string;
+          created_at?: string;
+          height: number;
+          id?: string;
+          owner_id: string;
+          uploaded_at?: string | null;
+          width: number;
+        };
+        Update: {
+          album_id?: string;
+          created_at?: string;
+          height?: number;
+          id?: string;
+          owner_id?: string;
+          uploaded_at?: string | null;
+          width?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "photos_album_id_fkey";
+            columns: ["album_id"];
+            isOneToOne: false;
+            referencedRelation: "albums";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "photos_owner_id_fkey";
+            columns: ["owner_id"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           avatar_url: string | null;
@@ -133,7 +179,17 @@ export type Database = {
     };
     Functions: {
       accept_album_invite: { Args: { invite_token: string }; Returns: string };
+      complete_photo: { Args: { target_photo_id: string }; Returns: undefined };
       create_album: { Args: { album_name: string }; Returns: string };
+      create_photo: {
+        Args: {
+          photo_height: number;
+          photo_width: number;
+          target_album_id: string;
+        };
+        Returns: string;
+      };
+      delete_photo: { Args: { target_photo_id: string }; Returns: undefined };
       get_album_invite: {
         Args: { invite_token: string };
         Returns: {

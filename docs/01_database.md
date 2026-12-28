@@ -10,6 +10,8 @@ erDiagram
   profiles ||--o{ album_members : "参加する"
   albums ||--o{ album_members : "持つ"
   albums ||--o| album_invites : "発行中のリンク"
+  albums ||--o{ photos : "持つ"
+  profiles ||--o{ photos : "アップロードする"
 
   profiles {
     uuid id PK "auth.users と同じ ID"
@@ -31,6 +33,14 @@ erDiagram
     uuid token "リンクに入る値"
     timestamptz expires_at "発行から7日"
   }
+  photos {
+    uuid id PK
+    uuid album_id FK
+    uuid owner_id FK
+    integer width "1200 まで"
+    integer height "1200 まで"
+    timestamptz uploaded_at "ファイルがそろうまで null"
+  }
 ```
 
 ## 誰が何をできるか
@@ -41,6 +51,8 @@ erDiagram
 | アルバム | メンバー | `create_album` |
 | メンバー一覧 | 同じアルバムのメンバー | `create_album`、`accept_album_invite` |
 | 招待リンク | 作成者 | `issue_album_invite`、`revoke_album_invite`（作成者だけ） |
+| 写真の記録 | 本人 | `create_photo`、`complete_photo`、`delete_photo` |
+| 写真のファイル | 本人 | Storage に直接。保存は、本人が確保した枠だけ |
 
 未ログインの場合は、何も見られず、関数も実行できない。
 
@@ -61,6 +73,15 @@ erDiagram
 **アルバムを持つユーザーは削除できない**
 作成者を消すと、ほかのメンバーのアルバムまで消えてしまうため。アカウント削除の機能を作るときに、引き継ぎか削除かを決める。
 
+**写真は「枠の確保 → ファイルの保存 → 完了」の順に登録する**
+ブラウザから Storage へ直接送るため、画面側のチェックは飛ばせてしまう。先に DB で枠を確保させ、その枠のファイル名にしか保存できないようにすれば、1人100枚の上限とアルバムのメンバーかどうかを DB で守れる。
+
+**途中で失敗した枠も、上限に数える**
+数えないと、完了させずにファイルだけを保存し続けられる。古い枠は、アプリが次のアップロードの前に片付ける。
+
+**写真を消すときは、ファイルが先、記録が後**
+逆の順にすると、途中で失敗したときに、誰からも見えないファイルが容量を使い続ける。ファイルが残っている間は、記録を消せないようにしている。
+
 ## テスト
 
-`supabase/tests/` で、マイグレーションを PGlite（Node.js の中で動く PostgreSQL）に適用し、権限と規則を確かめる。Docker が不要なので、手元でも GitHub Actions でも `npm run test` だけで動く。
+`supabase/tests/` で、マイグレーションを PGlite（Node.js の中で動く PostgreSQL）に適用し、権限と規則を確かめる。Storage は、権限の判定に使う表だけを再現している。Docker が不要なので、手元でも GitHub Actions でも `npm run test` だけで動く。
