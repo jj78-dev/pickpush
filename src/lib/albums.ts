@@ -1,10 +1,8 @@
 import "server-only";
+import { isUuid } from "./isUuid";
 import { createClient } from "./supabase/server";
 
 // 見てよいアルバムかどうかは、DB の RLS が判定する
-
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** 参加しているアルバムを、新しい順に返す。 */
 export async function listAlbums() {
@@ -26,12 +24,14 @@ export async function listAlbums() {
 
 /** アルバムを返す。存在しない場合と、参加していない場合は null を返す。 */
 export async function getAlbum(albumId: string) {
-  if (!UUID_PATTERN.test(albumId)) return null;
+  if (!isUuid(albumId)) return null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("albums")
-    .select("name, album_members(user_id, profiles(display_name))")
+    .select(
+      "name, owner_id, album_invites(token, expires_at), album_members(user_id, profiles(display_name))",
+    )
     .eq("id", albumId)
     .order("joined_at", { referencedTable: "album_members" })
     .maybeSingle();
@@ -40,8 +40,17 @@ export async function getAlbum(albumId: string) {
   }
   if (!data) return null;
 
+  // 招待リンクは、RLS により作成者にだけ返る
+  const invite = data.album_invites;
+  const isInviteValid =
+    invite !== null && new Date(invite.expires_at).getTime() > Date.now();
+
   return {
     name: data.name,
+    ownerId: data.owner_id,
+    invite: isInviteValid
+      ? { token: invite.token, expiresAt: invite.expires_at }
+      : null,
     members: data.album_members.map(({ user_id, profiles }) => ({
       id: user_id,
       name: profiles.display_name,

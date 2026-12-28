@@ -46,8 +46,9 @@
 - 済：初回デプロイ（https://pickpush.vercel.app 。`main` に push すると自動公開）。PC・スマホ・LINE からの表示を確認
 - 済：Google ログイン。PC の Chrome と、Android・iPhone の LINE から開いた場合で成功
 - 済：アルバム、メンバー、招待リンクの DB（本番に適用済み）
-- 確認待ち：アルバムの作成・一覧・詳細画面
-- 次：招待リンクの画面
+- 済：アルバムの作成・一覧・詳細画面
+- 確認待ち：招待リンクの画面
+- 次：写真アップロードと手元（iPhone の HEIC の検証から始める）
 
 計画と MVP の完成条件は `docs/00_requirements_v0.2.md` のセクション2と8を参照。
 

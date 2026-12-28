@@ -7,5 +7,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // ログイン情報を使う画面だけで動かす
-  matcher: ["/albums/:path*", "/login"],
+  matcher: ["/albums/:path*", "/invite/:path*", "/login"],
 };
